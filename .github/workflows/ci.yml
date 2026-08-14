@@ -29,7 +29,9 @@ jobs:
           pip install pytest
 
       - name: Initialize database
-        run: python scripts/init_db.py
+        run: |
+          mkdir -p data
+          python scripts/init_db.py
 
       - name: Run unit tests
         run: python -m pytest tests -q
