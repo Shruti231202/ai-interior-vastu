@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ settings.APP_NAME if settings else "Vastu AI Studio" }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Hello, {{ current_user.display_name or current_user.email }}</h1>
+    <p class="muted">Your projects and redesigns.</p>
+  </div>
+  <a class="btn btn-primary" href="/projects/new">+ New project</a>
+</div>
+
+{% if projects %}
+<div class="project-grid">
+  {% for p in projects %}
+  <a class="card project-card" href="{{ '/projects/%d/process' % p.id if p.status != 'completed' else '/projects/%d/results' % p.id }}">
+    <div class="project-thumb">
+      {% if p.images and p.images[0].processed_path %}
+        <img src="/f/processed/{{ p.images[0].processed_path.rsplit('/',1)[-1] }}" alt="" loading="lazy">
+      {% else %}
+        <div class="project-thumb-empty">No image yet</div>
+      {% endif %}
+      <span class="badge badge-{{ p.status }}">{{ p.status }}</span>
+    </div>
+    <div class="project-body">
+      <h3>{{ p.title }}</h3>
+      <p class="muted">{{ p.room_type or 'Room' }} · created {{ p.created_at.strftime('%b %d, %Y') }}</p>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty-state">
+  <h3>No projects yet</h3>
+  <p class="muted">Create your first project and upload a photo of a room to get started.</p>
+  <a class="btn btn-primary" href="/projects/new">Create a project</a>
+</div>
+{% endif %}
+{% endblock %}

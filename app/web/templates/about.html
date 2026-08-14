@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}About · {{ settings.APP_NAME if settings else "Vastu AI Studio" }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>About</h1></div>
+<section class="card">
+  <p>
+    <strong>{{ settings.APP_NAME if settings else "Vastu AI Studio" }}</strong> is a
+    research-grade tool that combines computer vision, constraint-based layout
+    optimization, and a curated Vastu knowledge base. It runs fully on your own
+    hardware or cloud accounts — no third-party analytics, no data leakage.
+  </p>
+  <p>
+    Photoreal rendering is performed through optional cloud APIs (e.g. Replicate)
+    with a built-in offline diagram renderer as the default, so the entire flow
+    works even on a laptop without a GPU.
+  </p>
+</section>
+<section class="card">
+  <h2 class="section-title">Technology</h2>
+  <ul>
+    <li><strong>Backend:</strong> Python · FastAPI · SQLAlchemy</li>
+    <li><strong>Vision:</strong> YOLO instance segmentation (with a built-in heuristic fallback)</li>
+    <li><strong>Optimization:</strong> evolutionary NSGA-II-style multi-objective search</li>
+    <li><strong>Vastu:</strong> YAML knowledge base with source-graded rules</li>
+    <li><strong>UI:</strong> server-rendered Jinja2 + progressive enhancement (no build step)</li>
+  </ul>
+</section>
+{% endblock %}

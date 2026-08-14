@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Help · {{ settings.APP_NAME if settings else "Vastu AI Studio" }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Help &amp; FAQ</h1></div>
+
+<section class="card">
+  <h3>Why does the preview look like a diagram?</h3>
+  <p>Photoreal rendering requires an optional cloud renderer to be configured (<code>IMAGE_PROVIDER=replicate</code> in <code>.env</code>). By default the system renders a clean 2D floor-plan diagram so the flow works offline.</p>
+</section>
+
+<section class="card">
+  <h3>Can I use it on my phone?</h3>
+  <p>Yes — the interface is responsive. For best detection, upload photos taken on a phone camera directly.</p>
+</section>
+
+<section class="card">
+  <h3>Is my data private?</h3>
+  <p>Yes. Projects stay in your local database and storage. Cloud renderers are only called if you enable them and configure an API key.</p>
+</section>
+
+<section class="card">
+  <h3>Why didn't it detect my furniture correctly?</h3>
+  <p>The on-device detector is deliberately lightweight. Make sure the whole room is visible, lighting is even, and clutter is minimized. Multiple photos help.</p>
+</section>
+
+<section class="card">
+  <h3>Does Vastu override safety or practicality?</h3>
+  <p>No. Vastu is a weighted soft objective. The optimizer always respects the room boundaries, door access, and traffic flow.</p>
+</section>
+
+<section class="card">
+  <h3>Still stuck?</h3>
+  <p>Check the server logs (<code>docker compose logs -f api</code>) for error details, then re-run your project.</p>
+</section>
+{% endblock %}

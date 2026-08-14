@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Log in · {{ settings.APP_NAME if settings else "Vastu AI Studio" }}{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <h2>Welcome back</h2>
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+    <form method="post" action="/login" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Email
+        <input type="email" name="email" required autofocus value="{{ request.query_params.get('email','') if not error else '' }}">
+      </label>
+      <label>Password
+        <input type="password" name="password" required>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit">Log in</button>
+    </form>
+    <p class="muted center">New here? <a href="/register">Create an account</a></p>
+  </div>
+</div>
+{% endblock %}

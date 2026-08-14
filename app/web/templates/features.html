@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}How it works · {{ settings.APP_NAME if settings else "Vastu AI Studio" }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>How it works</h1></div>
+<div class="steps">
+  <div class="step"><div class="step-num">1</div><h3>Upload a photo</h3><p>Take a wide, well-lit photo of your room from a corner.</p></div>
+  <div class="step"><div class="step-num">2</div><h3>AI reads the room</h3><p>Segmentation finds furniture; geometry estimates the floor and zones.</p></div>
+  <div class="step"><div class="step-num">3</div><h3>Layouts are generated</h3><p>An optimizer proposes several arrangements scored for comfort, flow and Vastu.</p></div>
+  <div class="step"><div class="step-num">4</div><h3>Preview &amp; refine</h3><p>Compare before/after, read the rationale, and download a report.</p></div>
+</div>
+
+<section class="card">
+  <h2 class="section-title">Best practices</h2>
+  <ul>
+    <li>Shoot from eye level, corner to corner, with no people or pets in frame.</li>
+    <li>Ensure the floor is visible — it anchors the geometry estimate.</li>
+    <li>One image is enough; multiple angles improve detection.</li>
+    <li>Tell the engine your priorities (e.g. “study corner”, “bed facing the door”) in the notes field.</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2 class="section-title">About the Vastu engine</h2>
+  <p>
+    The Vastu knowledge base is a curated YAML ruleset covering room-to-zone
+    placement, furniture orientation, center-of-room elements and elemental
+    directions (E = fire, NE = water, SW = earth, NW = air). It runs as a
+    <em>soft</em> scored objective: the optimizer never forces a layout that
+    breaks circulation or functionality just to satisfy a rule. Sensitivity is
+    controlled by the per-project <em>strictness</em> setting.
+  </p>
+  <p class="muted">
+    Disclaimer: this tool is for inspiration and planning. Always consult a
+    qualified Vastu practitioner and a structural engineer before any renovation.
+  </p>
+</section>
+{% endblock %}

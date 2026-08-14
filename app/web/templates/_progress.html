@@ -1,0 +1,18 @@
+<div class="progress-wrap" data-done="{{ 'true' if done else 'false' }}"
+     data-error="{{ 'true' if error else 'false' }}" data-results="{{ results_url }}"
+     data-stage="{{ stage or '' }}">
+  {% if error %}
+    <div class="alert alert-error">{{ error }}</div>
+    <p><a class="btn btn-primary" href="/projects/{{ project.id }}/process">Try again</a></p>
+  {% elif done %}
+    <div class="alert alert-success">Analysis complete.</div>
+    <a class="btn btn-primary" href="{{ results_url }}">View results →</a>
+  {% else %}
+    <div class="progress-label">
+      <strong>{{ stage or 'queued' | title }}</strong>
+      <span>{{ progress or 0 }}%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width: {{ progress or 0 }}%"></div></div>
+    <p class="muted">{{ message or 'Working…' }}</p>
+  {% endif %}
+</div>

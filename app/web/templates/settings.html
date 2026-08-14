@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Settings · {{ settings.APP_NAME if settings else "Vastu AI Studio" }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Settings</h1>
+</div>
+<form class="card form-card" method="post" action="/settings">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if saved %}<div class="alert alert-success">Settings saved.</div>{% endif %}
+  <label>Display name
+    <input type="text" name="display_name" maxlength="80" value="{{ current_user.display_name or '' }}">
+  </label>
+  <label>Email
+    <input type="email" value="{{ current_user.email }}" disabled>
+    <small class="muted">Email changes are not supported yet.</small>
+  </label>
+  <label>Default Vastu strictness
+    <select name="default_vastu_strictness">
+      <option value="soft" {% if current_user.default_vastu_strictness == 'soft' %}selected{% endif %}>Soft</option>
+      <option value="balanced" {% if current_user.default_vastu_strictness == 'balanced' %}selected{% endif %}>Balanced</option>
+      <option value="strict" {% if current_user.default_vastu_strictness == 'strict' %}selected{% endif %}>Strict</option>
+    </select>
+  </label>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Save settings</button>
+  </div>
+</form>
+{% endblock %}

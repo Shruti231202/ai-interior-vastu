@@ -1,0 +1,57 @@
+# Vastu Shastra — Room placement rules (image-verifiable subset)
+# Sources: Mayamata; Manasara (P.K. Acharya tr.); Kashyapa Shilpa-shastra
+# (room-position tables, via wisdomlib); "Scientific Substantiation of Vastu
+# Shastra" ITM Web Conf. 65:02003 (2024); Patra (2009), "Vastu Shastra: Towards
+# Sustainable Development".
+# All rules are SOFT objectives and are weighted by the user's strictness.
+version: 1.0
+category: room_placement
+rules:
+  - rule_id: VASTU_KITCHEN_SE
+    target: room_type:kitchen
+    zone: SE
+    weight: 0.9
+    confidence: high
+    rationale: >-
+      Kitchen in the south-east aligns with the fire element. Bioclimatically,
+      SE receives morning sun (good for hygiene and warmth) while avoiding the
+      harsh afternoon sun.
+    source: "Mayamata; Kashyapa Shilpa-shastra (Pacanālaya -> SE); ITM 2024:02003"
+  - rule_id: VASTU_MASTER_BED_SW
+    target: class:bed
+    zone: SW
+    weight: 0.7
+    confidence: medium
+    rationale: >-
+      Master bedroom toward south-west promotes stability and rest; the SW zone
+      (earth element) offers thermal mass and calm, matching classic bioclimatic
+      practice.
+    source: "ITM 2024:02003; Vāstuśāstra Review of Literature 06 (placement)"
+    condition: {intent_action: [rearrange]}
+  - rule_id: VASTU_STUDY_NE
+    target: class:study table
+    zone: NE
+    weight: 0.8
+    confidence: medium
+    rationale: >-
+      Study / desk area in the north-east (Iśāna) supports concentration and
+      bright, even daylight from the north.
+    source: "Kashyapa Shilpa-shastra (Vidyāsthāna between E and NE)"
+  - rule_id: VASTU_DINING_W
+    target: class:dining table
+    zone: W
+    weight: 0.6
+    confidence: low
+    rationale: >-
+      Dining toward the west / north-west is a traditionally preferred zone for
+      the family dining space.
+    source: "Kashyapa Shilpa-shastra (Vāruṇa zone)"
+  - rule_id: VASTU_STORAGE_S
+    target: class:storage
+    zone: S
+    weight: 0.6
+    confidence: medium
+    rationale: >-
+      Heavy storage toward the south/south-west grounds the space and keeps
+      heavy masses away from the light north-east.
+    source: "Vāstuśāstra Review of Literature 06"

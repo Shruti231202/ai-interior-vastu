@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}New project · {{ settings.APP_NAME if settings else "Vastu AI Studio" }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>New project</h1>
+    <p class="muted">Upload one or more photos of the room you want to redesign.</p>
+  </div>
+</div>
+
+<form class="card form-card" method="post" action="/projects/new" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <label>Project title
+    <input type="text" name="title" required maxlength="120" placeholder="e.g. Living room redesign">
+  </label>
+
+  <label>Room type
+    <select name="room_type">
+      <option value="">Auto-detect from photo</option>
+      {% for r in ["bedroom", "living room", "dining", "study", "office", "kitchen", "other"] %}
+      <option value="{{ r }}">{{ r | title }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label>Photos (JPG / PNG)
+    <input type="file" name="files" accept="image/*" multiple required>
+  </label>
+
+  <label>Vastu strictness
+    <select name="vastu_strictness">
+      <option value="soft">Soft — Vastu is a gentle preference</option>
+      <option value="balanced" selected>Balanced — sensible alignment</option>
+      <option value="strict">Strict — prioritize Vastu heavily</option>
+    </select>
+  </label>
+
+  <label>True north direction (degrees)
+    <input type="number" name="north_degrees" min="0" max="360" value="0" step="1"
+           title="Leave 0 to have north estimated automatically from the image.">
+  </label>
+
+  <label>What should the layout emphasize?
+    <textarea name="requirements_text" rows="4" maxlength="2000"
+              placeholder="e.g. Keep the bed away from the entrance, open up space near the window, and add room for a study table."></textarea>
+  </label>
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="/dashboard">Cancel</a>
+    <button class="btn btn-primary" type="submit">Upload &amp; analyze</button>
+  </div>
+</form>
+{% endblock %}

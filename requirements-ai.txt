@@ -1,0 +1,14 @@
+# Optional AI/deployment dependencies (installed in the worker image / when GPUs or
+# cloud providers are available). Core web tier runs without these.
+# Computer vision + deep learning
+ultralytics>=8.3.200          # YOLO detection/segmentation (+ torch)
+# Image generation / LLM providers
+replicate>=1.0.4
+openai>=1.40
+# Background jobs + queue
+celery>=5.4
+redis>=5.0
+# PDF report rendering
+weasyprint>=62
+# Alembic migrations
+alembic>=1.13

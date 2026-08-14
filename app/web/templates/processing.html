@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Processing · {{ project.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Processing “{{ project.title }}”</h1>
+  <p class="muted">Detection → geometry → layout optimization → render → report. This usually takes under a minute on CPU.</p>
+</div>
+
+<div class="card processing-card">
+  <div id="progress">
+    {% include "_progress.html" %}
+  </div>
+</div>
+
+<noscript>
+  <p class="muted">Please enable JavaScript to auto-refresh progress. Otherwise bookmark this page and refresh manually.</p>
+</noscript>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var job = {{ (job_id or '') | tojson }};
+  var url = "/projects/{{ project.id }}/process/partial" + (job ? "?job=" + encodeURIComponent(job) : "");
+  function poll() {
+    fetch(url, { headers: { "Accept": "text/html" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (html) {
+        var wrap = document.getElementById("progress");
+        wrap.innerHTML = html;
+        var done = wrap.querySelector("[data-done]") && wrap.querySelector("[data-done]").getAttribute("data-done") === "true";
+        var err = wrap.querySelector("[data-error]");
+        if (err && err.getAttribute("data-error") === "true") { return; }
+        if (done) {
+          var target = wrap.querySelector("[data-results]");
+          setTimeout(function () { window.location.href = target ? target.getAttribute("data-results") : "/dashboard"; }, 700);
+          return;
+        }
+        setTimeout(poll, 2000);
+      })
+      .catch(function () { setTimeout(poll, 4000); });
+  }
+  poll();
+})();
+</script>
+{% endblock %}

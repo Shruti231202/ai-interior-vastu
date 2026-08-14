@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ project.title }} · {{ settings.APP_NAME if settings else "Vastu AI Studio" }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ project.title }}</h1>
+    <p class="muted">
+      {{ project.room_type or 'Room' }} · {{ project.images | length }} image{{ 's' if project.images | length != 1 }} ·
+      Vastu strictness: {{ project.vastu_strictness }} · Status: <strong>{{ project.status }}</strong>
+    </p>
+  </div>
+  <a class="btn btn-ghost" href="/dashboard">← Back to dashboard</a>
+</div>
+
+{% if project.images %}
+<div class="image-grid">
+  {% for img in project.images %}
+  <figure>
+    <img src="/f/processed/{{ img.processed_path.rsplit('/',1)[-1] }}" alt="{{ img.filename }}">
+    <figcaption class="muted">{{ img.filename }}</figcaption>
+  </figure>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card actions-row">
+  <h2 class="section-title">Run the AI analysis</h2>
+  {% if project.status == "completed" %}
+    <a class="btn btn-primary" href="/projects/{{ project.id }}/results">View results →</a>
+    <form method="post" action="/projects/{{ project.id }}/process">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-outline" type="submit">Re-run analysis</button>
+    </form>
+  {% elif project.status == "failed" %}
+    <p class="muted">The previous run failed{% if project.error_message %}: {{ project.error_message }}{% endif %}</p>
+    <form method="post" action="/projects/{{ project.id }}/process">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-primary" type="submit">Retry analysis</button>
+    </form>
+  {% else %}
+    <form method="post" action="/projects/{{ project.id }}/process">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-primary" type="submit">Start analysis</button>
+    </form>
+    <p class="muted">Detection, geometry, layout optimization, rendering and report generation run on your machine.</p>
+  {% endif %}
+</div>
+{% endblock %}

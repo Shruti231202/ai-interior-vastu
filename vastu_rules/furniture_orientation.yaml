@@ -1,0 +1,32 @@
+# Vastu Shastra — furniture orientation rules (subset)
+# Orientation (head direction / facing) is approximated from the furniture
+# footprint angle; treated as advisory.
+version: 1.0
+category: furniture_orientation
+rules:
+  - rule_id: VASTU_BED_HEAD_EAST_SOUTH
+    target: class:bed
+    heading: [E, S]
+    weight: 0.7
+    confidence: low
+    rationale: >-
+      Sleeping with the head toward east or south is the commonly recommended
+      orientation (the north is avoided for the head). Applied as guidance.
+    source: "Popular Vastu practice; Vāstuśāstra Review of Literature 06"
+  - rule_id: VASTU_STUDY_FACE_NORTH_EAST
+    target: class:study table
+    facing: [N, E]
+    weight: 0.7
+    confidence: low
+    rationale: >-
+      Study tables are best faced north or east for even, glare-free daylight.
+    source: "Popular Vastu practice"
+  - rule_id: VASTU_MIRROR_NE
+    target: class:mirror
+    zone: NE
+    weight: 0.5
+    confidence: low
+    rationale: >-
+      Mirrors in the north-east (water element) reflect light positively; avoid
+      mirrors directly facing the bed.
+    source: "Popular Vastu practice"

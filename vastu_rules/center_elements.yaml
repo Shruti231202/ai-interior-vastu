@@ -1,0 +1,21 @@
+# Vastu Shastra — centre (Brahmasthan) and water/element rules (subset)
+version: 1.0
+category: center_elements
+rules:
+  - rule_id: VASTU_CENTER_OPEN
+    target: center
+    weight: 0.6
+    confidence: medium
+    rationale: >-
+      The Brahmasthan (centre) should stay relatively open for light and air
+      flow; heavy furniture is discouraged in the central zone.
+    source: "Vastu Purusha Mandala; ITM 2024:02003"
+  - rule_id: VASTU_WATER_NE
+    target: class:water
+    zone: NE
+    weight: 0.5
+    confidence: low
+    rationale: >-
+      Water features (fountains, aquariums, coolers) in the north-east favour
+      natural drainage and fresh airflow.
+    source: "ITM 2024:02003; Mayamata"

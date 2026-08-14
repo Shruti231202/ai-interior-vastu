@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">AI Interior Design · Vastu Optimization</p>
+    <h1>Your room, redesigned by AI.<br>Aligned with Vastu.</h1>
+    <p class="lead">
+      Upload a photo of any room. Our engine detects the furniture, reads your
+      space, and proposes optimized layouts — evaluated for comfort, traffic flow,
+      and Vastu principles — then renders a photoreal preview.
+    </p>
+    <div class="hero-cta">
+      <a class="btn btn-primary btn-lg" href="{{ '/dashboard' if current_user else '/register' }}">
+        {{ 'Create a project' if current_user else 'Start for free' }}
+      </a>
+      <a class="btn btn-ghost btn-lg" href="/features">See how it works</a>
+    </div>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <div class="vastu-chart">
+      <div class="v-sector" style="top:0;left:0;"><span>NE</span></div>
+      <div class="v-sector" style="top:0;right:0;"><span>NW</span></div>
+      <div class="v-sector" style="bottom:0;left:0;"><span>SE</span></div>
+      <div class="v-sector" style="bottom:0;right:0;"><span>SW</span></div>
+      <div class="v-core"><span>वास्तु</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="feature-grid">
+  <div class="card">
+    <h3>🔍 AI Detection</h3>
+    <p>Computer-vision segmentation finds beds, sofas, tables, wardrobes and more — even without cloud APIs, on your CPU.</p>
+  </div>
+  <div class="card">
+    <h3>🧭 Vastu Engine</h3>
+    <p>A curated knowledge base of Vastu rules (zones, element placements, orientation) scored as a soft objective.</p>
+  </div>
+  <div class="card">
+    <h3>🛋️ Optimized Layouts</h3>
+    <p>An evolutionary optimizer proposes multiple furniture layouts balancing comfort, flow, privacy and Vastu.</p>
+  </div>
+  <div class="card">
+    <h3>🖼️ Photoreal Previews</h3>
+    <p>Compare before &amp; after with a side-by-side slider. Cloud renderers deliver real renders when configured.</p>
+  </div>
+</section>
+{% endblock %}

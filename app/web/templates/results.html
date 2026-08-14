@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Results · {{ project.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ project.title }} — results</h1>
+    <p class="muted">{{ project.room_type or 'Room' }} · Vastu strictness: <strong>{{ project.vastu_strictness }}</strong></p>
+  </div>
+  <form method="post" action="/projects/{{ project.id }}/layouts/{{ selected.id }}/regenerate">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-outline" type="submit">↻ Generate another layout</button>
+  </form>
+</div>
+
+{% if layouts %}
+<div class="layout-pills">
+  {% for l in layouts %}
+    <a class="pill {% if l.id == selected.id %}pill-active{% endif %}"
+       href="/projects/{{ project.id }}/results?layout_id={{ l.id }}">
+      {{ l.label }}
+      {% if l.scores %}<span class="pill-score">{{ (l.scores.overall * 100) | round | int }}%</span>{% endif %}
+    </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if selected %}
+<section class="compare-section">
+  <h2 class="section-title">Before &amp; after</h2>
+  {% set after = selected.render_image_path or selected.diagram_path %}
+  {% if after %}
+  <div class="compare" id="compare">
+    {% if project.images and project.images[0].processed_path %}
+    <img class="compare-img compare-before" src="/f/processed/{{ project.images[0].processed_path.rsplit('/',1)[-1] }}" alt="Before">
+    {% endif %}
+    <img class="compare-img compare-after" src="/f/{{ after.split('/',1)[0] }}/{{ after.split('/',1)[-1] }}" alt="After ({{ selected.label }})">
+    <input type="range" class="compare-slider" min="0" max="100" value="50" aria-label="Compare slider">
+    <div class="compare-labels"><span class="compare-label">Before</span><span class="compare-label">After</span></div>
+  </div>
+  <p class="muted">After: 2D floor plan &mdash; photoreal rendering requires a Replicate account + API token.</p>
+  {% else %}
+  <p class="muted">No preview image available for this layout yet.</p>
+  {% endif %}
+</section>
+
+<section>
+  <h2 class="section-title">Score breakdown</h2>
+  {% if selected.scores %}
+  <div class="score-grid">
+    {% for key, label in [('overall','Overall'), ('functionality','Function'), ('aesthetics','Aesthetics'), ('space_util','Space use'), ('vastu','Vastu'), ('user_match','Matches brief')] %}
+      {% set val = selected.scores | attr(key) %}
+      {% if val is not none %}
+      <div class="card score-card">
+        <div class="score-ring" style="--p: {{ (val * 100) | round | int }}">
+          <span>{{ (val * 100) | round | int }}<small>%</small></span>
+        </div>
+        <p class="muted center">{{ label }}</p>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+<div class="two-col">
+  <section class="card">
+    <h2 class="section-title">Furniture moves</h2>
+    {% if movements %}
+    <table class="table">
+      <thead><tr><th>Item</th><th>Move</th><th>Distance</th><th>Angle</th></tr></thead>
+      <tbody>
+        {% for m in movements %}
+        <tr>
+          <td><strong>{{ m.name }}</strong></td>
+          <td>{{ m.direction }}</td>
+          <td>{{ m.dist }} m</td>
+          <td>{{ m.angle }}°</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">Furniture is already well-placed — minimal changes proposed.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2 class="section-title">Vastu evaluation</h2>
+    {% if selected.vastu_evaluations %}
+    <table class="table">
+      <thead><tr><th>Rule</th><th>Zone</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for e in selected.vastu_evaluations %}
+        <tr>
+          <td><strong>{{ e.rule_id }}</strong></td>
+          <td>{{ e.zone | title }}</td>
+          <td><span class="badge badge-{{ 'ok' if e.status == 'compliant' else 'warn' if e.status == 'partial' else 'fail' }}">{{ e.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No Vastu rule evaluations recorded.</p>
+    {% endif %}
+  </section>
+</div>
+
+{% if selected.rationale %}
+<section class="card">
+  <h2 class="section-title">Why this layout?</h2>
+  <div class="rationale">{{ selected.rationale | markdown }}</div>
+</section>
+{% endif %}
+
+{% if project.images and project.images[0].annotations_path %}
+<section class="card">
+  <h2 class="section-title">What we detected</h2>
+  <img class="img-responsive" src="/f/processed/{{ project.images[0].annotations_path.rsplit('/',1)[-1] }}" alt="Detection overlay">
+</section>
+{% endif %}
+
+<section class="card actions-row">
+  <h2 class="section-title">Download report</h2>
+  <a class="btn btn-primary" href="/download/report/{{ selected.id }}?fmt=pdf">PDF report</a>
+  <a class="btn btn-outline" href="/download/report/{{ selected.id }}?fmt=html">HTML report</a>
+</section>
+
+<section class="card">
+  <h2 class="section-title">Rate this layout</h2>
+  <form method="post" action="/projects/{{ project.id }}/layouts/{{ selected.id }}/feedback" class="feedback-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Rating
+      <select name="rating">
+        {% for r in range(1, 6) %}
+        <option value="{{ r }}">{{ r }} {{ 'star' if r == 1 else 'stars' }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Comment (optional)
+      <textarea name="comment" rows="2" maxlength="1000" placeholder="What did you like or dislike?"></textarea>
+    </label>
+    <button class="btn btn-primary" type="submit">Submit feedback</button>
+  </form>
+</section>
+{% else %}
+<div class="card empty-state">
+  <h3>No layouts yet</h3>
+  <p class="muted">The pipeline did not produce a usable layout for this project.</p>
+  <a class="btn btn-primary" href="/projects/{{ project.id }}/process">Re-run analysis</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var wrap = document.getElementById("compare");
+  if (!wrap) return;
+  var slider = wrap.querySelector(".compare-slider");
+  var after = wrap.querySelector(".compare-after");
+  function sync() {
+    var v = slider.value;
+    wrap.style.setProperty("--pos", v + "%");
+    after.style.clipPath = "inset(0 0 0 " + v + "%)";
+  }
+  slider.addEventListener("input", sync);
+  sync();
+})();
+</script>
+{% endblock %}
