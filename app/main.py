@@ -43,7 +43,25 @@ async def app_error_handler(request: Request, exc: AppError):
         return RedirectResponse(url="/login", status_code=303)
     if request.url.path.startswith("/api"):
         return JSONResponse(status_code=exc.status_code, content={"detail": exc.message, "code": exc.code})
-    return RedirectResponse(url=request.url.path, status_code=303)
+    from app.api.deps import TEMPLATES, attach_csrf_cookie, get_csrf_token
+
+    token = get_csrf_token(request)
+    response = TEMPLATES.TemplateResponse(
+        request,
+        "error.html",
+        {
+            "request": request,
+            "csrf_token": token,
+            "current_user": getattr(request.state, "user", None),
+            "settings": settings,
+            "error_message": exc.message,
+            "error_code": exc.code,
+            "status_code": exc.status_code,
+            "back_url": request.headers.get("referer") or "/dashboard",
+        },
+    )
+    attach_csrf_cookie(request, response, token)
+    return response
 
 
 @app.on_event("startup")

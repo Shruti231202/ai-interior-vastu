@@ -42,7 +42,7 @@ class LayoutOptimizer:
         spec: ProblemSpec,
         population: int = 120,
         generations: int = 120,
-        seed: int | None = 42,
+        seed: int | None = None,
         top_k: int = 6,
     ):
         self.layout = layout

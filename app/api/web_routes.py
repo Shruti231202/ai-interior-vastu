@@ -21,7 +21,7 @@ from app.core.config import settings
 from app.core.exceptions import AuthError
 from app.core.logging import get_logger
 from app.core.security import hash_password, verify_password
-from app.db.models import User
+from app.db.models import Project, User
 from app.db.session import get_db
 from app.schemas.auth import LoginRequest, RegisterRequest, SettingsUpdate
 
@@ -139,6 +139,3 @@ async def settings_submit(request: Request, db: DbDep, user: Annotated[User, Dep
         user.default_vastu_strictness = update.default_vastu_strictness
     db.commit()
     return redirect("/settings?saved=1")
-
-
-from app.db.models import Project  # noqa: E402

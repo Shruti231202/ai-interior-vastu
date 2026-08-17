@@ -43,6 +43,70 @@
   {% endif %}
 </section>
 
+<section class="card">
+  <h2 class="section-title">Summary of changes</h2>
+
+  <div class="summary-overview">
+    <p><strong>Room:</strong> {{ project.room_type | title if project.room_type else 'Room' }} &middot;
+       <strong>Items detected:</strong> {{ selected.layout_data.get('furniture', []) | length }} &middot;
+       <strong>Vastu:</strong> {{ project.vastu_strictness | title }}</p>
+    {% if project.requirements_text %}<p><strong>Your brief:</strong> <em>{{ project.requirements_text }}</em></p>{% endif %}
+  </div>
+
+  {% if movements %}
+  <h3>Furniture moved</h3>
+  <ul class="summary-list">
+    {% for m in movements %}
+    <li><strong>{{ m.name }}</strong> shifted {{ m.direction }} (~{{ m.dist }}m)
+      {% if m.angle %} &middot; rotated to {{ m.angle }}°{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No significant furniture moves — the original arrangement was already well-placed.</p>
+  {% endif %}
+
+  {% if selected.scores and baseline_scores %}
+  <h3>Score improvements</h3>
+  <ul class="summary-list">
+    {% for key, label in [('functionality','Functionality'), ('aesthetics','Aesthetics'), ('space_util','Space use'), ('vastu','Vastu compliance'), ('user_match','Brief match')] %}
+      {% set after_val = selected.scores | attr(key) %}
+      {% set before_val = baseline_scores.get(key) %}
+      {% if after_val is not none and before_val is not none %}
+        {% set delta = ((after_val - before_val) * 100) | round | int %}
+        {% if delta != 0 %}
+        <li><strong>{{ label }}:</strong> {{ (before_val * 100) | round | int }}% → {{ (after_val * 100) | round | int }}%
+          {% if delta > 0 %}<span class="badge badge-ok">+{{ delta }}%</span>{% else %}<span class="badge badge-warn">{{ delta }}%</span>{% endif %}
+        </li>
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if selected.vastu_evaluations %}
+  <h3>Vastu compliance</h3>
+  {% set compliant_list = selected.vastu_evaluations | selectattr('status', 'equalto', 'compliant') | list %}
+  {% set partial_list = selected.vastu_evaluations | selectattr('status', 'equalto', 'partial') | list %}
+  {% set violation_list = selected.vastu_evaluations | selectattr('status', 'equalto', 'violation') | list %}
+  <ul class="summary-list">
+    {% if compliant_list %}<li><span class="badge badge-ok">{{ compliant_list | length }} compliant</span> — {{ compliant_list | map(attribute='rule_id') | list | join(', ') }}</li>{% endif %}
+    {% if partial_list %}<li><span class="badge badge-warn">{{ partial_list | length }} partial</span> — {{ partial_list | map(attribute='rule_id') | list | join(', ') }}</li>{% endif %}
+    {% if violation_list %}<li><span class="badge badge-fail">{{ violation_list | length }} violation</span> — {{ violation_list | map(attribute='rule_id') | list | join(', ') }}</li>{% endif %}
+    {% if not compliant_list and not partial_list and not violation_list %}<li class="muted">No Vastu rules were applicable to this room.</li>{% endif %}
+  </ul>
+  {% endif %}
+
+  {% if selected.scores and baseline_scores %}
+  {% set overall_before = (baseline_scores.get('overall', 0) * 100) | round | int %}
+  {% set overall_after = (selected.scores.overall * 100) | round | int %}
+  {% set overall_delta = overall_after - overall_before %}
+  <div class="summary-highlight">
+    <strong>Overall score:</strong> {{ overall_before }}% → {{ overall_after }}%
+    {% if overall_delta > 0 %}<span class="badge badge-ok">+{{ overall_delta }}%</span>{% elif overall_delta < 0 %}<span class="badge badge-warn">{{ overall_delta }}%</span>{% else %}<span class="badge">no change</span>{% endif %}
+  </div>
+  {% endif %}
+</section>
+
 <section>
   <h2 class="section-title">Score breakdown</h2>
   {% if selected.scores %}

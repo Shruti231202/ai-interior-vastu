@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ status_code or 'Error' }} · {{ settings.APP_NAME if settings else "Vastu AI Studio" }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Something went wrong</h1>
+    <p class="muted">{{ error_code or 'error' }}</p>
+  </div>
+</div>
+
+<div class="card">
+  <p class="muted">{{ error_message or "An unexpected error occurred. Please try again." }}</p>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{{ back_url }}">← Back</a>
+    <a class="btn btn-primary" href="/dashboard">Go to dashboard</a>
+  </div>
+</div>
+{% endblock %}

@@ -78,34 +78,54 @@ def generate_rationale(
     moves = movement_vectors or _movement_vector(before, after)
     deltas = _score_delta(before_scores, after_scores)
 
+    moved = [m for m in moves if not m.get("added") and not m.get("removed")]
+    added = [m for m in moves if m.get("added")]
+    removed = [m for m in moves if m.get("removed")]
+
+    overall_before = before_scores.to_dict()["overall"]
+    overall_after = after_scores.to_dict()["overall"]
+    overall_delta = overall_after - overall_before
+
     parts: list[str] = []
+
+    # --- TL;DR ---
+    tldr_parts = []
+    if moved:
+        tldr_parts.append(f"{len(moved)} item{'s' if len(moved) != 1 else ''} repositioned")
+    if added:
+        tldr_parts.append(f"{len(added)} added")
+    if removed:
+        tldr_parts.append(f"{len(removed)} removed")
+    if not tldr_parts:
+        tldr_parts.append("No furniture changes needed")
+    score_note = f"overall score {'+' if overall_delta >= 0 else ''}{overall_delta:.0%}"
+    parts.append(f"> **TL;DR** — {', '.join(tldr_parts)}. {score_note}.")
+    parts.append("")
+
     parts.append("## Design rationale — Optimized layout")
     parts.append("")
 
     if not moves:
         parts.append("No furniture needed to move: the current arrangement already satisfies the design objectives within the detected constraints.")
     else:
-        moved = [m for m in moves if not m.get("added") and not m.get("removed")]
-        added = [m for m in moves if m.get("added")]
-        removed = [m for m in moves if m.get("removed")]
         if moved:
             parts.append("### What moved and why")
             parts.append("")
             for m in moved[:10]:
                 reasons = []
                 if m["to_zone"] != m["from_zone"]:
-                    reasons.append(f"repositioned from {m['from_zone']} to {m['to_zone']}")
+                    reasons.append(f"repositioned from **{m['from_zone']}** to **{m['to_zone']}**")
                 else:
                     reasons.append("slightly repositioned to improve circulation")
                 parts.append(
-                    f"- **{m['name']}** moved ~{m['distance']}cm: {', '.join(reasons)}."
+                    f"- **{m['name']}** moved ~{m['distance']}cm — {', '.join(reasons)}."
                 )
         if added:
             parts.append("")
             parts.append("### Added")
             parts.append("")
             for m in added:
-                parts.append(f"- **{m['name']}** introduced in the {m['zone']} zone to satisfy your request.")
+                parts.append(f"- **{m['name']}** introduced in the **{m['zone']}** zone to satisfy your request.")
         if removed:
             parts.append("")
             parts.append("### Removed")
@@ -119,7 +139,7 @@ def generate_rationale(
         for d in deltas:
             arrow = "▲" if d["delta"] > 0 else "▼"
             parts.append(
-                f"- {d['label']}: {d['before']:.0f} → {d['after']:.0f} ({arrow}{abs(d['delta']):.0f})"
+                f"- **{d['label']}**: {d['before']:.0f} → {d['after']:.0f} ({arrow}{abs(d['delta']):.0f})"
             )
 
     if vastu_evals is not None:
@@ -130,20 +150,33 @@ def generate_rationale(
         compliant = [e for e in vastu_evals if e.status == "compliant"]
         if compliant:
             for e in compliant[:5]:
-                parts.append(f"- Compliant: rule `{e.rule_id}` ({e.target}) in the {e.zone or 'N/A'} zone.")
+                parts.append(f"- ✅ Rule `{e.rule_id}` ({e.target}) — **compliant** in the {e.zone or 'N/A'} zone.")
         if violated:
             for e in violated[:5]:
-                parts.append(f"- Area to improve: rule `{e.rule_id}` ({e.target}) — {e.detail.get('satisfaction', 0):.0%} satisfied.")
+                parts.append(f"- ⚠️ Rule `{e.rule_id}` ({e.target}) — {e.detail.get('satisfaction', 0):.0%} satisfied in {e.zone or 'N/A'}.")
         if not compliant and not violated:
             parts.append("- No Vastu rules were applicable to this room.")
         parts.append("")
         parts.append("> Vastu is offered as cultural design guidance, not professional expertise.")
 
+    # --- Trade-offs ---
+    decreases = [d for d in deltas if d["delta"] < 0]
+    increases = [d for d in deltas if d["delta"] > 0]
     parts.append("")
     parts.append("### Trade-offs")
     parts.append("")
+    if decreases:
+        for d in decreases:
+            parts.append(
+                f"- **{d['label']}** decreased from {d['before']:.0f} to {d['after']:.0f} ({d['delta']:.0f}) — "
+                f"this was traded off to improve other objectives."
+            )
+    if increases:
+        top = max(increases, key=lambda d: d["delta"])
+        parts.append(
+            f"- Biggest gain: **{top['label']}** improved by {top['delta']:.0f} points."
+        )
     parts.append(
-        "- Optimizing one objective (e.g. space utilization) can reduce another (e.g. adjacency). "
-        "This layout was selected from a Pareto front of trade-off solutions — use *Generate another layout* to see alternatives."
+        "- This layout was selected from a Pareto front of trade-off solutions — use *Generate another layout* to explore alternatives."
     )
     return "\n".join(parts)

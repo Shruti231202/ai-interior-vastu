@@ -4,12 +4,13 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import TEMPLATES, attach_csrf_cookie, get_current_user, get_csrf_token, redirect, require_csrf
 from app.core.config import settings
-from app.core.exceptions import NotFoundError, ValidationFailed
+from app.core.exceptions import AppError, NotFoundError, ValidationFailed
 from app.core.logging import get_logger
 from app.db.models import Feedback, Layout, OptimizationScore, Project, ProjectImage, User
 from app.db.session import get_db
@@ -49,7 +50,7 @@ def _render(request: Request, name: str, ctx: dict | None = None):
 # ------------------------------------------------------------------- create
 @router.get("/projects/new", response_class=HTMLResponse)
 def project_new(request: Request, user: UserDep):
-    return _render(request, "project_new.html", {"max_images": settings.MAX_UPLOAD_IMAGES})
+    return _render(request, "project_new.html", {"max_images": settings.MAX_UPLOAD_IMAGES, "form": {}})
 
 
 @router.post("/projects/new")
@@ -57,6 +58,7 @@ async def project_create(
     request: Request,
     db: DbDep,
     user: UserDep,
+    _csrf: None = Depends(require_csrf),
     title: Annotated[str, Form()] = "My Room",
     room_type: Annotated[str, Form()] = "",
     requirements_text: Annotated[str, Form()] = "",
@@ -64,49 +66,74 @@ async def project_create(
     north_degrees: Annotated[float, Form()] = 0.0,
     files: Annotated[list[UploadFile], File()] = [],
 ):
-    await require_csrf(request)
-    if not files or files[0].filename in ("", "undefined"):
-        return _render(request, "project_new.html", {"error": "Please upload at least one room image."})
-    if len(files) > settings.MAX_UPLOAD_IMAGES:
-        raise ValidationFailed(f"Maximum {settings.MAX_UPLOAD_IMAGES} images per project.")
+    form = {
+        "title": (title or "").strip() or "My Room",
+        "room_type": (room_type or "").strip(),
+        "requirements_text": (requirements_text or "").strip(),
+        "vastu_strictness": vastu_strictness or "balanced",
+        "north_degrees": north_degrees,
+    }
+    try:
+        if not files or files[0].filename in ("", "undefined"):
+            raise ValidationFailed("Please upload at least one room image.")
+        if len(files) > settings.MAX_UPLOAD_IMAGES:
+            raise ValidationFailed(f"Maximum {settings.MAX_UPLOAD_IMAGES} images per project.")
 
-    project = Project(
-        user_id=user.id,
-        title=title.strip() or "My Room",
-        room_type=room_type.strip(),
-        description="",
-        requirements_text=requirements_text.strip(),
-        vastu_strictness=vastu_strictness,
-        north_degrees=float(north_degrees or 0) % 360,
-        status="draft",
-    )
-    db.add(project)
-    db.flush()
+        uploads: list[tuple[str, bytes]] = []
+        for up in files:
+            data = await up.read()
+            validate_image_bytes(data)
+            uploads.append((up.filename, data))
 
-    for i, up in enumerate(files):
-        data = await up.read()
-        validate_image_bytes(data)
-        ext = up.filename.rsplit(".", 1)[-1].lower() if "." in up.filename else "jpg"
-        orig_rel = new_relative_path("uploads", f".{ext}")
-        proc_rel = new_relative_path("processed", ".jpg")
-        orig_path = get_storage().save_bytes(orig_rel, data)
-        width, height = preprocess_image(
-            get_storage().resolve(orig_rel), get_storage().resolve(proc_rel)
+        project = Project(
+            user_id=user.id,
+            title=form["title"],
+            room_type=form["room_type"],
+            description="",
+            requirements_text=form["requirements_text"],
+            vastu_strictness=form["vastu_strictness"],
+            north_degrees=float(north_degrees or 0) % 360,
+            status="draft",
         )
-        db.add(
-            ProjectImage(
-                project_id=project.id,
-                filename=up.filename,
-                storage_path=orig_path,
-                original_path=orig_rel,
-                processed_path=proc_rel,
-                width=width,
-                height=height,
-                is_primary=i == 0,
+        db.add(project)
+        db.flush()
+
+        for i, (filename, data) in enumerate(uploads):
+            ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "jpg"
+            orig_rel = new_relative_path("uploads", f".{ext}")
+            proc_rel = new_relative_path("processed", ".jpg")
+            orig_path = get_storage().save_bytes(orig_rel, data)
+            width, height = preprocess_image(
+                get_storage().resolve(orig_rel), get_storage().resolve(proc_rel)
             )
+            db.add(
+                ProjectImage(
+                    project_id=project.id,
+                    filename=filename,
+                    storage_path=orig_path,
+                    original_path=orig_rel,
+                    processed_path=proc_rel,
+                    width=width,
+                    height=height,
+                    is_primary=i == 0,
+                )
+            )
+
+        job = start_job(project.id)
+        project.status = "queued"
+        db.commit()
+        return redirect(f"/projects/{project.id}/process?job={job.job_id}")
+    except AppError as exc:
+        db.rollback()
+        log.warning("project create failed: %s", exc.message)
+        return _render(request, "project_new.html", {"error": exc.message, "form": form})
+    except RequestValidationError as exc:
+        db.rollback()
+        messages = "; ".join(
+            e.get("msg", "Invalid input") for e in exc.errors()
         )
-    db.commit()
-    return redirect(f"/projects/{project.id}")
+        log.warning("project create validation error: %s", messages)
+        return _render(request, "project_new.html", {"error": messages or "Please check your inputs.", "form": form})
 
 
 # ------------------------------------------------------------------ detail
@@ -118,8 +145,10 @@ def project_detail(request: Request, db: DbDep, user: UserDep, project_id: int):
 
 # ----------------------------------------------------------------- process
 @router.post("/projects/{project_id}/process")
-async def project_process(request: Request, db: DbDep, user: UserDep, project_id: int):
-    await require_csrf(request)
+async def project_process(
+    request: Request, db: DbDep, user: UserDep, project_id: int,
+    _csrf: None = Depends(require_csrf),
+):
     project = _own_project(db, project_id, user)
     if not project.images:
         raise ValidationFailed("Add at least one image first.")
@@ -229,6 +258,7 @@ def project_results(request: Request, db: DbDep, user: UserDep, project_id: int,
             "layouts": layouts,
             "selected": selected,
             "baseline": baseline,
+            "baseline_scores": baseline.scores.to_dict() if baseline and baseline.scores else {},
             "movements": _movements_for(selected, baseline) if selected else [],
         },
     )
@@ -236,8 +266,10 @@ def project_results(request: Request, db: DbDep, user: UserDep, project_id: int,
 
 # -------------------------------------------------------------- regenerate
 @router.post("/projects/{project_id}/layouts/{layout_id}/regenerate")
-async def regenerate(request: Request, db: DbDep, user: UserDep, project_id: int, layout_id: int):
-    await require_csrf(request)
+async def regenerate(
+    request: Request, db: DbDep, user: UserDep, project_id: int, layout_id: int,
+    _csrf: None = Depends(require_csrf),
+):
     project = _own_project(db, project_id, user)
     job = start_job(project.id)
     project.status = "queued"
@@ -247,9 +279,9 @@ async def regenerate(request: Request, db: DbDep, user: UserDep, project_id: int
 
 @router.post("/projects/{project_id}/layouts/{layout_id}/feedback")
 async def submit_feedback(
-    request: Request, db: DbDep, user: UserDep, project_id: int, layout_id: int
+    request: Request, db: DbDep, user: UserDep, project_id: int, layout_id: int,
+    _csrf: None = Depends(require_csrf),
 ):
-    await require_csrf(request)
     form = await request.form()
     db.add(
         Feedback(

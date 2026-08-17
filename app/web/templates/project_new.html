@@ -11,15 +11,19 @@
 <form class="card form-card" method="post" action="/projects/new" enctype="multipart/form-data">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
+  {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
   <label>Project title
-    <input type="text" name="title" required maxlength="120" placeholder="e.g. Living room redesign">
+    <input type="text" name="title" required maxlength="120" placeholder="e.g. Living room redesign"
+           value="{{ form.title if form and form.title else '' }}">
   </label>
 
   <label>Room type
     <select name="room_type">
       <option value="">Auto-detect from photo</option>
+      {% set room_type = form.room_type if form and form.room_type else "" %}
       {% for r in ["bedroom", "living room", "dining", "study", "office", "kitchen", "other"] %}
-      <option value="{{ r }}">{{ r | title }}</option>
+      <option value="{{ r }}" {% if r == room_type %}selected{% endif %}>{{ r | title }}</option>
       {% endfor %}
     </select>
   </label>
@@ -30,20 +34,21 @@
 
   <label>Vastu strictness
     <select name="vastu_strictness">
-      <option value="soft">Soft — Vastu is a gentle preference</option>
-      <option value="balanced" selected>Balanced — sensible alignment</option>
-      <option value="strict">Strict — prioritize Vastu heavily</option>
+      {% set strictness = form.vastu_strictness if form and form.vastu_strictness else "balanced" %}
+      <option value="soft" {% if strictness == "soft" %}selected{% endif %}>Soft — Vastu is a gentle preference</option>
+      <option value="balanced" {% if strictness == "balanced" %}selected{% endif %}>Balanced — sensible alignment</option>
+      <option value="strict" {% if strictness == "strict" %}selected{% endif %}>Strict — prioritize Vastu heavily</option>
     </select>
   </label>
 
   <label>True north direction (degrees)
-    <input type="number" name="north_degrees" min="0" max="360" value="0" step="1"
+    <input type="number" name="north_degrees" min="0" max="360" value="{{ form.north_degrees if form and form.north_degrees is not none else 0 }}" step="1"
            title="Leave 0 to have north estimated automatically from the image.">
   </label>
 
   <label>What should the layout emphasize?
     <textarea name="requirements_text" rows="4" maxlength="2000"
-              placeholder="e.g. Keep the bed away from the entrance, open up space near the window, and add room for a study table."></textarea>
+              placeholder="e.g. Keep the bed away from the entrance, open up space near the window, and add room for a study table.">{{ form.requirements_text if form and form.requirements_text else "" }}</textarea>
   </label>
 
   <div class="form-actions">
